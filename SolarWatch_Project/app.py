@@ -17,62 +17,109 @@ st.set_page_config(
     layout="wide"
 )
 
-
 # ==================================================
-# SOLARWATCH PLOTLY CHART THEME
+# SOLARWATCH GLOBAL PLOTLY THEME
 # ==================================================
 
 def apply_solarwatch_theme(fig, height=None):
 
+    # Overall chart appearance
     fig.update_layout(
 
         template="plotly_dark",
 
         paper_bgcolor="#071426",
-
         plot_bgcolor="#0B1C33",
 
         font=dict(
-            family="Arial",
-            color="#E8EDF5",
-            size=13
+            family="Arial, sans-serif",
+            size=13,
+            color="#E8EDF5"
         ),
 
-        title_font=dict(
-            color="#F5C451",
-            size=20
+        title=dict(
+            font=dict(
+                family="Arial, sans-serif",
+                size=21,
+                color="#F5C451"
+            ),
+            x=0.02,
+            xanchor="left"
         ),
 
         legend=dict(
-            bgcolor="rgba(11,28,51,0.75)",
-            bordercolor="#365171",
+            font=dict(
+                color="#E8EDF5",
+                size=12
+            ),
+            bgcolor="rgba(11,28,51,0.85)",
+            bordercolor="#456080",
             borderwidth=1
-        ),
-
-        margin=dict(
-            l=55,
-            r=30,
-            t=65,
-            b=55
         ),
 
         hoverlabel=dict(
             bgcolor="#132A46",
-            font_color="#FFFFFF",
+            font=dict(
+                color="#FFFFFF",
+                size=13
+            ),
             bordercolor="#F5C451"
-        )
+        ),
+
+        margin=dict(
+            l=75,
+            r=35,
+            t=75,
+            b=65
+        ),
+
+        autosize=True
     )
 
+    # X-axis formatting
     fig.update_xaxes(
+
+        color="#DCE6F2",
+
+        tickfont=dict(
+            color="#DCE6F2",
+            size=12
+        ),
+
+        title_font=dict(
+            color="#F5C451",
+            size=14
+        ),
+
         gridcolor="#263D5C",
+        linecolor="#7890AA",
         zerolinecolor="#456080",
-        linecolor="#456080"
+
+        showline=True,
+        showgrid=True
     )
 
+    # Y-axis formatting
     fig.update_yaxes(
+
+        color="#DCE6F2",
+
+        tickfont=dict(
+            color="#DCE6F2",
+            size=12
+        ),
+
+        title_font=dict(
+            color="#F5C451",
+            size=14
+        ),
+
         gridcolor="#263D5C",
+        linecolor="#7890AA",
         zerolinecolor="#456080",
-        linecolor="#456080"
+
+        showline=True,
+        showgrid=True
     )
 
     if height is not None:
@@ -793,6 +840,7 @@ if page == "Dashboard":
         "validation before assigning an event classification."
     )
 
+
 # ==================================================
 # SOLAR WIND EXPLORER
 # ==================================================
@@ -801,33 +849,130 @@ elif page == "Solar Wind Explorer":
 
     st.header("Solar Wind Explorer")
 
-    fig = go.Figure()
+    st.markdown(
+        """
+        Explore the temporal behaviour of solar-wind
+        parameters and investigate variations in the
+        interplanetary plasma and magnetic field.
+        """
+    )
 
-    fig.add_trace(
-        go.Scatter(
-            x=filtered_df["Timestamp"],
-            y=filtered_df[parameter],
-            mode="lines",
-            name="Solar Wind Observations",
-            line=dict(width=1)
+    # ----------------------------------------------
+    # SELECTED PARAMETER INFORMATION
+    # ----------------------------------------------
+
+    st.subheader(
+        f"Parameter: {parameter_labels[parameter]}"
+    )
+
+    chart_data = filtered_df.dropna(
+        subset=["Timestamp", parameter]
+    ).sort_values("Timestamp")
+
+    if chart_data.empty:
+
+        st.warning(
+            "No valid observations are available "
+            "for the selected parameter and period."
         )
-    )
 
-    fig.update_layout(
-        title=parameter_labels[parameter],
-        xaxis_title="Time (UTC)",
-        yaxis_title=parameter_labels[parameter],
-        template="plotly_white",
-        height=550
-    )
-    
-    apply_solarwatch_theme(fig)
-    
-    st.plotly_chart(
-        fig,
-        use_container_width=True
-    )
+    else:
 
+        # ------------------------------------------
+        # SUMMARY STATISTICS
+        # ------------------------------------------
+
+        values = chart_data[parameter]
+
+        c1, c2, c3, c4 = st.columns(4)
+
+        c1.metric(
+            "Observations",
+            f"{len(values):,}"
+        )
+
+        c2.metric(
+            "Mean",
+            f"{values.mean():,.2f}"
+        )
+
+        c3.metric(
+            "Minimum",
+            f"{values.min():,.2f}"
+        )
+
+        c4.metric(
+            "Maximum",
+            f"{values.max():,.2f}"
+        )
+
+        st.divider()
+
+        # ------------------------------------------
+        # TIME SERIES CHART
+        # ------------------------------------------
+
+        st.subheader("Temporal Variation")
+
+        fig = go.Figure()
+
+        fig.add_trace(
+            go.Scatter(
+                x=chart_data["Timestamp"],
+                y=chart_data[parameter],
+
+                mode="lines",
+
+                name="Solar Wind Observations",
+
+                line=dict(
+                    color="#F5C451",
+                    width=1.8
+                ),
+
+                hovertemplate=(
+                    "Time: %{x|%d %b %Y %H:%M} UTC"
+                    "<br>Value: %{y:,.2f}"
+                    "<extra></extra>"
+                )
+            )
+        )
+
+        fig.update_layout(
+
+            title=dict(
+                text=parameter_labels[parameter],
+                x=0.02
+            ),
+
+            xaxis_title="Time (UTC)",
+
+            yaxis_title=parameter_labels[parameter],
+
+            height=550,
+
+            hovermode="x unified"
+
+        )
+
+        # Apply the global SolarWatch theme
+        apply_solarwatch_theme(fig)
+
+        st.plotly_chart(
+            fig,
+            use_container_width=True
+        )
+
+        # ------------------------------------------
+        # SCIENTIFIC INTERPRETATION
+        # ------------------------------------------
+
+        st.info(
+            "Interpret unusual peaks and sudden changes "
+            "in the context of other solar-wind parameters. "
+            "An extreme value in one parameter alone does "
+            "not establish the physical origin of an event."
+        )
 
 # ==================================================
 # ANOMALY DETECTION
