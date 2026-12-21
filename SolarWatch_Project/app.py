@@ -3,8 +3,8 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 import plotly.graph_objects as go
-
 from sklearn.ensemble import IsolationForest
+from pathlib import Path
 
 
 # ==================================================
@@ -71,7 +71,9 @@ method_columns = {
 @st.cache_data
 def load_data():
 
-    data = pd.read_csv("solar_wind_cleaned.csv")
+    data_path = Path(__file__).parent / "solar_wind_cleaned.csv"
+
+    data = pd.read_csv(data_path)
 
     data["Timestamp"] = pd.to_datetime(
         data["Timestamp"],
