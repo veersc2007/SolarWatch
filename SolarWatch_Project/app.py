@@ -19,6 +19,68 @@ st.set_page_config(
 
 
 # ==================================================
+# SOLARWATCH PLOTLY CHART THEME
+# ==================================================
+
+def apply_solarwatch_theme(fig, height=None):
+
+    fig.update_layout(
+
+        template="plotly_dark",
+
+        paper_bgcolor="#071426",
+
+        plot_bgcolor="#0B1C33",
+
+        font=dict(
+            family="Arial",
+            color="#E8EDF5",
+            size=13
+        ),
+
+        title_font=dict(
+            color="#F5C451",
+            size=20
+        ),
+
+        legend=dict(
+            bgcolor="rgba(11,28,51,0.75)",
+            bordercolor="#365171",
+            borderwidth=1
+        ),
+
+        margin=dict(
+            l=55,
+            r=30,
+            t=65,
+            b=55
+        ),
+
+        hoverlabel=dict(
+            bgcolor="#132A46",
+            font_color="#FFFFFF",
+            bordercolor="#F5C451"
+        )
+    )
+
+    fig.update_xaxes(
+        gridcolor="#263D5C",
+        zerolinecolor="#456080",
+        linecolor="#456080"
+    )
+
+    fig.update_yaxes(
+        gridcolor="#263D5C",
+        zerolinecolor="#456080",
+        linecolor="#456080"
+    )
+
+    if height is not None:
+        fig.update_layout(height=height)
+
+    return fig
+
+# ==================================================
 # SOLARWATCH PREMIUM VISUAL THEME
 # ==================================================
 
@@ -583,6 +645,7 @@ if page == "Dashboard":
             b=30
         )
     )
+    apply_solarwatch_theme(fig_velocity)
 
     st.plotly_chart(
         fig_velocity,
@@ -757,7 +820,9 @@ elif page == "Solar Wind Explorer":
         template="plotly_white",
         height=550
     )
-
+    
+    apply_solarwatch_theme(fig)
+    
     st.plotly_chart(
         fig,
         use_container_width=True
@@ -841,7 +906,9 @@ elif page == "Anomaly Detection":
         height=600,
         hovermode="closest"
     )
-
+    
+    apply_solarwatch_theme(fig)
+    
     st.plotly_chart(
         fig,
         use_container_width=True
@@ -1417,7 +1484,8 @@ elif page == "Geomagnetic Analysis":
         template="plotly_white",
         height=400
     )
-
+    apply_solarwatch_theme(fig_bz)
+    
     st.plotly_chart(
         fig_bz,
         use_container_width=True
@@ -1443,7 +1511,7 @@ elif page == "Geomagnetic Analysis":
         template="plotly_white",
         height=400
     )
-
+    apply_solarwatch_theme(fig_vbs)
     st.plotly_chart(
         fig_vbs,
         use_container_width=True
@@ -1469,7 +1537,7 @@ elif page == "Geomagnetic Analysis":
         template="plotly_white",
         height=400
     )
-
+    apply_solarwatch_theme(fig_pressure)
     st.plotly_chart(
         fig_pressure,
         use_container_width=True
@@ -1501,7 +1569,7 @@ elif page == "Geomagnetic Analysis":
         template="plotly_white",
         height=400
     )
-
+    apply_solarwatch_theme(fig_dst)
     st.plotly_chart(
         fig_dst,
         use_container_width=True
@@ -1544,7 +1612,7 @@ elif page == "Geomagnetic Analysis":
         height=600,
         template="plotly_white"
     )
-
+    apply_solarwatch_theme(fig_corr)
     st.plotly_chart(
         fig_corr,
         use_container_width=True
@@ -1613,7 +1681,7 @@ elif page == "Geomagnetic Analysis":
         template="plotly_white",
         height=400
     )
-
+    apply_solarwatch_theme(fig_lag)
     st.plotly_chart(
         fig_lag,
         use_container_width=True
@@ -1702,7 +1770,7 @@ elif page == "Method Comparison":
         template="plotly_white",
         height=420
     )
-
+    apply_solarwatch_theme(fig_counts)
     st.plotly_chart(
         fig_counts,
         use_container_width=True
@@ -1777,7 +1845,7 @@ elif page == "Method Comparison":
         height=480,
         xaxis_tickangle=-35
     )
-
+    apply_solarwatch_theme(fig_overlap)
     st.plotly_chart(
         fig_overlap,
         use_container_width=True
@@ -1854,7 +1922,7 @@ elif page == "Method Comparison":
         height=450,
         template="plotly_white"
     )
-
+    apply_solarwatch_theme(fig_jaccard)
     st.plotly_chart(
         fig_jaccard,
         use_container_width=True
@@ -1973,7 +2041,7 @@ elif page == "Method Comparison":
         template="plotly_white",
         height=420
     )
-
+    apply_solarwatch_theme(fig_sensitivity)
     st.plotly_chart(
         fig_sensitivity,
         use_container_width=True
@@ -2086,7 +2154,7 @@ elif page == "Data Quality":
         template="plotly_white",
         height=430
     )
-
+    apply_solarwatch_theme(fig_missing)
     st.plotly_chart(
         fig_missing,
         use_container_width=True
@@ -2155,7 +2223,7 @@ elif page == "Data Quality":
         title="Distribution of Observation Completeness",
         height=450
     )
-
+    apply_solarwatch_theme(fig_rows)
     st.plotly_chart(
         fig_rows,
         use_container_width=True
@@ -2216,7 +2284,7 @@ elif page == "Data Quality":
         template="plotly_white",
         height=450
     )
-
+    apply_solarwatch_theme(fig_monthly)
     st.plotly_chart(
         fig_monthly,
         use_container_width=True
@@ -2261,7 +2329,7 @@ elif page == "Data Quality":
         yaxis_title="Parameter",
         height=350
     )
-
+    apply_solarwatch_theme(fig_pattern)
     st.plotly_chart(
         fig_pattern,
         use_container_width=True
