@@ -134,47 +134,50 @@ def apply_solarwatch_theme(fig, height=None):
 st.markdown("""
 <style>
 
-/* Main application background */
+/* =====================================
+   SOLARWATCH — GLOBAL DARK THEME
+===================================== */
 
-.stApp {
-    background-color: #071426;
-    color: #F3F5FA;
-}
+/* Main application */
 
-/* Main content area */
-
+.stApp,
 section[data-testid="stMain"] {
-    background-color: #071426;
+    background-color: #071426 !important;
+    color: #E8EDF5 !important;
 }
 
 /* Sidebar */
 
 section[data-testid="stSidebar"] {
-    background-color: #0B1C33;
+    background-color: #0B1C33 !important;
     border-right: 1px solid #263D5C;
 }
 
-/* Main headings */
+section[data-testid="stSidebar"] * {
+    color: #E2E8F0;
+}
+
+/* Headings */
 
 h1, h2, h3 {
     color: #F5C451 !important;
     font-weight: 700 !important;
 }
 
+h4, h5, h6 {
+    color: #E8EDF5 !important;
+}
+
 /* General text */
 
-p, label, li {
+p, label, li, span {
     color: #E2E8F0;
 }
 
 /* Metric cards */
 
 div[data-testid="stMetric"] {
-    background: linear-gradient(
-        145deg,
-        #132A46,
-        #0B1C33
-    );
+    background: linear-gradient(145deg, #132A46, #0B1C33);
     border: 1px solid #365171;
     padding: 20px;
     border-radius: 14px;
@@ -187,69 +190,129 @@ div[data-testid="stMetricLabel"] {
 
 div[data-testid="stMetricValue"] {
     color: #F5C451 !important;
-    font-weight: 700;
+    font-weight: 700 !important;
 }
 
-/* Dataframes */
+/* Information, warning, success and error boxes */
+
+div[data-testid="stAlert"] {
+    background-color: #132A46 !important;
+    border: 1px solid #365171 !important;
+    border-radius: 10px !important;
+    color: #E8EDF5 !important;
+}
+
+div[data-testid="stAlert"] p,
+div[data-testid="stAlert"] span,
+div[data-testid="stAlert"] li {
+    color: #E8EDF5 !important;
+}
+
+/* Tables */
+
+div[data-testid="stTable"] {
+    background-color: #0B1C33 !important;
+    border: 1px solid #365171 !important;
+    border-radius: 10px !important;
+    overflow: hidden;
+}
+
+div[data-testid="stTable"] table {
+    background-color: #0B1C33 !important;
+    color: #E8EDF5 !important;
+}
+
+div[data-testid="stTable"] th {
+    background-color: #132A46 !important;
+    color: #F5C451 !important;
+    border-color: #365171 !important;
+}
+
+div[data-testid="stTable"] td {
+    background-color: #0B1C33 !important;
+    color: #E8EDF5 !important;
+    border-color: #263D5C !important;
+}
+
+/* Interactive dataframes */
 
 div[data-testid="stDataFrame"] {
-    border: 1px solid #365171;
-    border-radius: 10px;
+    background-color: #0B1C33 !important;
+    border: 1px solid #365171 !important;
+    border-radius: 10px !important;
+    overflow: hidden;
 }
 
 /* Buttons */
 
-.stButton > button {
-    background-color: #D99B24;
-    color: #071426;
-    border: none;
-    border-radius: 8px;
-    font-weight: 700;
-}
-
-.stButton > button:hover {
-    background-color: #F5C451;
-    color: #071426;
-    border: none;
-}
-
-/* Download buttons */
-
+.stButton > button,
 .stDownloadButton > button {
-    background-color: #D99B24;
-    color: #071426;
-    border: none;
-    border-radius: 8px;
-    font-weight: 700;
+    background-color: #D99B24 !important;
+    color: #071426 !important;
+    border: none !important;
+    border-radius: 8px !important;
+    font-weight: 700 !important;
 }
 
-/* Select boxes */
+.stButton > button:hover,
+.stDownloadButton > button:hover {
+    background-color: #F5C451 !important;
+    color: #071426 !important;
+}
+
+/* Text inputs and text areas */
+
+.stTextInput input,
+.stTextArea textarea,
+.stNumberInput input {
+    background-color: #132A46 !important;
+    color: #F3F5FA !important;
+    border: 1px solid #365171 !important;
+    border-radius: 8px !important;
+}
+
+.stTextInput input::placeholder,
+.stTextArea textarea::placeholder {
+    color: #A9B8CB !important;
+}
+
+/* Dropdowns and multiselects */
 
 div[data-baseweb="select"] > div {
-    background-color: #132A46;
-    border-color: #365171;
-    color: white;
+    background-color: #132A46 !important;
+    border-color: #365171 !important;
+    color: #F3F5FA !important;
 }
 
-/* Input fields */
+div[data-baseweb="select"] span {
+    color: #F3F5FA !important;
+}
 
-.stTextInput input {
-    background-color: #132A46;
-    color: white;
+/* Dropdown menu */
+
+ul[data-testid="stSelectboxVirtualDropdown"] {
+    background-color: #132A46 !important;
+}
+
+/* Checkboxes and radio buttons */
+
+div[data-testid="stCheckbox"],
+div[data-testid="stRadio"] {
+    color: #E8EDF5 !important;
+}
+
+/* Date inputs */
+
+div[data-testid="stDateInput"] input {
+    background-color: #132A46 !important;
+    color: #F3F5FA !important;
+    border-color: #365171 !important;
 }
 
 /* Dividers */
 
 hr {
-    border-color: #365171;
-}
-
-/* Information messages */
-
-div[data-testid="stAlert"] {
-    background-color: #132A46;
-    border: 1px solid #365171;
-    border-radius: 10px;
+    border-color: #365171 !important;
 }
 
 /* Sidebar headings */
@@ -267,7 +330,6 @@ footer {
 
 </style>
 """, unsafe_allow_html=True)
-
 
 # ==================================================
 # FEATURE DEFINITIONS
