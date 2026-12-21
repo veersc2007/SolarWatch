@@ -3167,12 +3167,19 @@ elif page == "Data Quality":
         ]
     })
 
+    
     fig_rows = go.Figure(
         data=[
             go.Pie(
                 labels=row_summary["Observation Category"],
                 values=row_summary["Number of Rows"],
-                hole=0.55,
+                hole=0.62,
+    
+                # Keep percentages inside the chart.
+                textinfo="percent",
+                textposition="inside",
+    
+                # Explicit colour mapping for each category.
                 marker=dict(
                     colors=[
                         "#43B8D1",
@@ -3181,38 +3188,96 @@ elif page == "Data Quality":
                     ],
                     line=dict(
                         color="#071426",
-                        width=2
+                        width=3
                     )
                 ),
-                textinfo="label+percent",
+    
                 textfont=dict(
                     color="#FFFFFF",
-                    size=12
+                    size=15
                 ),
+    
+                sort=False,
+    
                 hovertemplate=(
                     "<b>%{label}</b><br>"
-                    "Rows: %{value:,}<br>"
+                    "Observations: %{value:,}<br>"
                     "Percentage: %{percent}"
                     "<extra></extra>"
                 )
             )
         ]
     )
-
+    
     fig_rows.update_layout(
-        title="Distribution of Observation Completeness",
-        height=450,
+        title=dict(
+            text="Observation Completeness",
+            x=0.02,
+            xanchor="left",
+            font=dict(
+                size=20,
+                color="#F5C451"
+            )
+        ),
+    
+        height=420,
+    
         paper_bgcolor="#071426",
         plot_bgcolor="#071426",
-        font=dict(color="#E8EDF5")
+    
+        font=dict(
+            color="#E8EDF5",
+            size=13
+        ),
+    
+        legend=dict(
+            orientation="v",
+            yanchor="middle",
+            y=0.5,
+            xanchor="left",
+            x=1.02,
+            bgcolor="rgba(11,28,51,0.8)",
+            bordercolor="#365171",
+            borderwidth=1,
+            font=dict(
+                color="#E8EDF5",
+                size=12
+            )
+        ),
+    
+        margin=dict(
+            l=20,
+            r=180,
+            t=65,
+            b=25
+        ),
+    
+        annotations=[
+            dict(
+                text=(
+                    f"<b>{completely_complete:,}</b>"
+                    "<br><span style='font-size:12px'>Complete rows</span>"
+                ),
+                x=0.42,
+                y=0.5,
+                showarrow=False,
+                font=dict(
+                    size=20,
+                    color="#F5C451"
+                )
+            )
+        ],
+    
+        showlegend=True
     )
-
+    
     apply_solarwatch_theme(fig_rows)
-
+    
     st.plotly_chart(
         fig_rows,
         use_container_width=True
     )
+
 
     st.dataframe(
         row_summary,
