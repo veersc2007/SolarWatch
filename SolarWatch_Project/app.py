@@ -1831,9 +1831,8 @@ elif page == "Event Catalogue":
         stream-interaction boundary.
         """
     )
-
 # ==================================================
-# GEOMAGNETIC ANALYSIS
+# PREMIUM GEOMAGNETIC ANALYSIS
 # ==================================================
 
 elif page == "Geomagnetic Analysis":
@@ -1842,13 +1841,17 @@ elif page == "Geomagnetic Analysis":
 
     st.markdown(
         """
-        Investigate how solar-wind conditions are associated with
-        geomagnetic activity using southward IMF, the VBs coupling
-        proxy, solar-wind dynamic pressure and the Dst index.
+        Investigate the interaction between the solar wind
+        and Earth's magnetosphere through southward
+        interplanetary magnetic field, solar-wind coupling,
+        dynamic pressure and geomagnetic disturbance.
         """
     )
 
-    # Calculate derived physical quantities
+    # ==============================================
+    # DERIVED PHYSICAL PARAMETERS
+    # ==============================================
+
     geo = filtered_df.copy()
 
     geo["Bz_south_nT"] = (
@@ -1867,28 +1870,67 @@ elif page == "Geomagnetic Analysis":
         * geo["Vsw_km_s"] ** 2
     )
 
-    # Summary metrics
-    c1, c2, c3 = st.columns(3)
+    st.divider()
+
+    # ==============================================
+    # OVERVIEW METRICS
+    # ==============================================
+
+    st.subheader("Geomagnetic Activity Overview")
+
+    c1, c2, c3, c4 = st.columns(4)
+
+    mean_southward = geo["Bz_south_nT"].mean()
+    max_vbs = geo["VBs_mV_m"].max()
+    max_pressure = geo["Pdyn_nPa"].max()
+    minimum_dst = geo["Dst_nT"].min()
 
     c1.metric(
         "Mean Southward Bz",
-        f"{geo['Bz_south_nT'].mean():.2f} nT"
+        f"{mean_southward:.2f} nT"
+        if pd.notna(mean_southward) else "N/A"
     )
 
     c2.metric(
         "Maximum VBs",
-        f"{geo['VBs_mV_m'].max():.2f} mV/m"
+        f"{max_vbs:.2f} mV/m"
+        if pd.notna(max_vbs) else "N/A"
     )
 
     c3.metric(
         "Maximum Dynamic Pressure",
-        f"{geo['Pdyn_nPa'].max():.2f} nPa"
+        f"{max_pressure:.2f} nPa"
+        if pd.notna(max_pressure) else "N/A"
+    )
+
+    c4.metric(
+        "Minimum Dst",
+        f"{minimum_dst:.1f} nT"
+        if pd.notna(minimum_dst) else "N/A"
+    )
+
+    st.caption(
+        "Metrics are calculated over the currently selected "
+        "observation period."
     )
 
     st.divider()
 
-    # 1. Southward Bz
-    st.subheader("1. Southward IMF Component")
+    # ==============================================
+    # 1. SOUTHWARD IMF
+    # ==============================================
+
+    st.subheader("1. Southward Interplanetary Magnetic Field")
+
+    st.markdown(
+        """
+        The GSM Bz component indicates the north-south
+        orientation of the interplanetary magnetic field.
+        Negative Bz represents southward IMF, which can
+        promote magnetic reconnection at Earth's
+        magnetopause.
+        """
+    )
 
     fig_bz = go.Figure()
 
@@ -1897,31 +1939,61 @@ elif page == "Geomagnetic Analysis":
             x=geo["Timestamp"],
             y=geo["Bz_GSM_nT"],
             mode="lines",
-            name="GSM Bz"
+            name="GSM Bz",
+            line=dict(
+                color="#F5C451",
+                width=1.6
+            )
         )
     )
 
     fig_bz.add_hline(
         y=0,
         line_dash="dash",
-        annotation_text="Northward / Southward boundary"
+        line_color="#E8EDF5",
+        annotation_text="Northward / Southward boundary",
+        annotation_font_color="#F5C451"
     )
 
     fig_bz.update_layout(
+        title="North-South IMF Variation",
         xaxis_title="Time (UTC)",
         yaxis_title="Bz (nT)",
-        template="plotly_white",
-        height=400
+        height=430
     )
+
     apply_solarwatch_theme(fig_bz)
-    
+
     st.plotly_chart(
         fig_bz,
         use_container_width=True
     )
 
-    # 2. VBs coupling proxy
-    st.subheader("2. Solar-Wind–Magnetosphere Coupling Proxy")
+    st.info(
+        "Sustained southward Bz is generally more favourable "
+        "for solar-wind energy transfer into the magnetosphere "
+        "than northward Bz."
+    )
+
+    st.divider()
+
+    # ==============================================
+    # 2. VBs COUPLING
+    # ==============================================
+
+    st.subheader("2. Solar-Wind–Magnetosphere Coupling")
+
+    st.markdown(
+        """
+        The VBs parameter is a simplified solar-wind coupling
+        proxy. It combines solar-wind velocity with the
+        southward magnetic-field component.
+        """
+    )
+
+    st.latex(
+        r"VB_s = 10^{-3} V_{sw}\\max(-B_z,0)"
+    )
 
     fig_vbs = go.Figure()
 
@@ -1930,24 +2002,56 @@ elif page == "Geomagnetic Analysis":
             x=geo["Timestamp"],
             y=geo["VBs_mV_m"],
             mode="lines",
-            name="VBs"
+            name="VBs",
+            line=dict(
+                color="#F5C451",
+                width=1.7
+            ),
+            fill="tozeroy",
+            fillcolor="rgba(245,196,81,0.10)"
         )
     )
 
     fig_vbs.update_layout(
+        title="Solar-Wind Coupling Proxy",
         xaxis_title="Time (UTC)",
         yaxis_title="VBs (mV/m)",
-        template="plotly_white",
-        height=400
+        height=430
     )
+
     apply_solarwatch_theme(fig_vbs)
+
     st.plotly_chart(
         fig_vbs,
         use_container_width=True
     )
 
-    # 3. Dynamic pressure
+    st.info(
+        "Higher VBs values indicate stronger southward-field "
+        "coupling potential under this simplified proxy. "
+        "This quantity is not a direct measurement of "
+        "magnetospheric energy input."
+    )
+
+    st.divider()
+
+    # ==============================================
+    # 3. DYNAMIC PRESSURE
+    # ==============================================
+
     st.subheader("3. Solar-Wind Dynamic Pressure")
+
+    st.markdown(
+        """
+        Solar-wind dynamic pressure depends on proton density
+        and the square of solar-wind velocity. An increase
+        can compress the magnetosphere.
+        """
+    )
+
+    st.latex(
+        r"P_{dyn} \\approx 1.6726\\times10^{-6} N_p V_{sw}^{2}"
+    )
 
     fig_pressure = go.Figure()
 
@@ -1956,24 +2060,51 @@ elif page == "Geomagnetic Analysis":
             x=geo["Timestamp"],
             y=geo["Pdyn_nPa"],
             mode="lines",
-            name="Dynamic Pressure"
+            name="Dynamic Pressure",
+            line=dict(
+                color="#E6A34A",
+                width=1.7
+            ),
+            fill="tozeroy",
+            fillcolor="rgba(230,163,74,0.10)"
         )
     )
 
     fig_pressure.update_layout(
+        title="Solar-Wind Dynamic Pressure",
         xaxis_title="Time (UTC)",
         yaxis_title="Dynamic Pressure (nPa)",
-        template="plotly_white",
-        height=400
+        height=430
     )
+
     apply_solarwatch_theme(fig_pressure)
+
     st.plotly_chart(
         fig_pressure,
         use_container_width=True
     )
 
-    # 4. Dst
+    st.info(
+        "Dynamic pressure describes the mechanical pressure "
+        "exerted by the solar wind. It is distinct from the "
+        "southward-Bz reconnection coupling mechanism."
+    )
+
+    st.divider()
+
+    # ==============================================
+    # 4. Dst INDEX
+    # ==============================================
+
     st.subheader("4. Geomagnetic Disturbance Index")
+
+    st.markdown(
+        """
+        The Dst index measures the disturbance in Earth's
+        low-latitude horizontal magnetic field and is commonly
+        used to assess geomagnetic storm intensity.
+        """
+    )
 
     fig_dst = go.Figure()
 
@@ -1982,32 +2113,57 @@ elif page == "Geomagnetic Analysis":
             x=geo["Timestamp"],
             y=geo["Dst_nT"],
             mode="lines",
-            name="Dst"
+            name="Dst Index",
+            line=dict(
+                color="#F5C451",
+                width=1.7
+            )
         )
     )
 
     fig_dst.add_hline(
         y=-50,
         line_dash="dash",
-        annotation_text="Approximate storm threshold"
+        line_color="#FF7777",
+        annotation_text="Approximate disturbance threshold",
+        annotation_font_color="#FF9999"
     )
 
     fig_dst.update_layout(
+        title="Geomagnetic Disturbance (Dst)",
         xaxis_title="Time (UTC)",
         yaxis_title="Dst (nT)",
-        template="plotly_white",
-        height=400
+        height=430
     )
+
     apply_solarwatch_theme(fig_dst)
+
     st.plotly_chart(
         fig_dst,
         use_container_width=True
     )
 
+    st.caption(
+        "The -50 nT reference is an approximate disturbance "
+        "threshold, not a universal storm classification boundary."
+    )
+
     st.divider()
 
-    # 5. Correlation analysis
+    # ==============================================
+    # 5. CORRELATION ANALYSIS
+    # ==============================================
+
     st.subheader("5. Solar-Wind and Geomagnetic Correlations")
+
+    st.markdown(
+        """
+        Pearson correlation coefficients describe the
+        strength and direction of linear relationships
+        between solar-wind parameters and geomagnetic
+        response variables.
+        """
+    )
 
     correlation_columns = [
         "Vsw_km_s",
@@ -2032,33 +2188,62 @@ elif page == "Geomagnetic Analysis":
             reversescale=True,
             text=np.round(corr.values, 2),
             texttemplate="%{text}",
-            colorbar_title="Pearson r"
+            textfont=dict(
+                color="#FFFFFF",
+                size=12
+            ),
+            colorbar=dict(
+                title=dict(
+                    text="Pearson r",
+                    font=dict(color="#E8EDF5")
+                ),
+                tickfont=dict(color="#E8EDF5")
+            )
         )
     )
 
     fig_corr.update_layout(
         title="Pearson Correlation Matrix",
-        height=600,
-        template="plotly_white"
+        height=620
     )
+
     apply_solarwatch_theme(fig_corr)
+
     st.plotly_chart(
         fig_corr,
         use_container_width=True
     )
 
-    st.caption(
-        "Correlations describe linear associations and do not "
-        "establish causation. Some derived variables are "
-        "mathematically related by construction."
+    st.warning(
+        "Correlation does not establish causation. In particular, "
+        "Bz_south and VBs are mathematically related by construction, "
+        "as are proton density and dynamic pressure."
     )
 
-    # 6. Lagged correlation
+    st.divider()
+
+    # ==============================================
+    # 6. LAGGED CORRELATION
+    # ==============================================
+
     st.subheader("6. Lagged VBs–Dst Correlation")
+
+    st.markdown(
+        """
+        Geomagnetic response may develop after solar-wind
+        conditions change. This analysis compares VBs at
+        time t with Dst at subsequent hourly lags.
+        """
+    )
 
     lag_data = geo[
         ["Timestamp", "VBs_mV_m", "Dst_nT"]
     ].dropna().sort_values("Timestamp")
+
+    # Ensure lagging respects the hourly time sequence
+    lag_data = lag_data.set_index("Timestamp")
+
+    lag_data = lag_data.asfreq("h")
 
     lag_results = []
 
@@ -2099,18 +2284,33 @@ elif page == "Geomagnetic Analysis":
             x=lag_df["Lag (hours)"],
             y=lag_df["Correlation"],
             mode="lines+markers",
-            name="Lagged correlation"
+            name="Lagged correlation",
+            line=dict(
+                color="#F5C451",
+                width=2
+            ),
+            marker=dict(
+                size=8,
+                color="#F5C451"
+            )
         )
     )
 
+    fig_lag.add_hline(
+        y=0,
+        line_dash="dash",
+        line_color="#7890AA"
+    )
+
     fig_lag.update_layout(
-        title="Correlation between VBs at time t and Dst at time t + lag",
+        title="VBs at time t versus Dst at time t + lag",
         xaxis_title="Lag (hours)",
         yaxis_title="Pearson correlation",
-        template="plotly_white",
-        height=400
+        height=430
     )
+
     apply_solarwatch_theme(fig_lag)
+
     st.plotly_chart(
         fig_lag,
         use_container_width=True
@@ -2122,13 +2322,36 @@ elif page == "Geomagnetic Analysis":
         hide_index=True
     )
 
-    st.info(
-        "A negative correlation indicates that stronger solar-wind "
-        "coupling tends to be associated with a more negative Dst. "
-        "The lag analysis identifies temporal association, not "
-        "a direct causal delay."
+    lag_csv = lag_df.to_csv(
+        index=False
+    ).encode("utf-8")
+
+    st.download_button(
+        label="Download Lagged Correlation Results",
+        data=lag_csv,
+        file_name="SolarWatch_Lagged_Correlation.csv",
+        mime="text/csv"
     )
 
+    if not lag_df.empty and lag_df["Correlation"].notna().any():
+
+        strongest_lag = lag_df.loc[
+            lag_df["Correlation"].idxmin()
+        ]
+
+        st.success(
+            f"The most negative correlation in the tested "
+            f"0–12 hour range occurs at a lag of "
+            f"{int(strongest_lag['Lag (hours)'])} hours "
+            f"(r = {strongest_lag['Correlation']:.3f})."
+        )
+
+    st.info(
+        "Lagged correlation identifies temporal association, "
+        "not a direct causal delay. The result can also be "
+        "influenced by solar-wind autocorrelation, Dst persistence "
+        "and other geomagnetic processes."
+    )
 
 # ==================================================
 # METHOD COMPARISON
