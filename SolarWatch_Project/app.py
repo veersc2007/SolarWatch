@@ -2419,21 +2419,23 @@ elif page == "Geomagnetic Analysis":
 # METHOD COMPARISON
 # ==================================================
 
+
 elif page == "Method Comparison":
 
     st.header("Comparative Evaluation of Detection Methods")
 
-    st.markdown(
-        """
-        Compare statistical and machine-learning detection methods
-        using anomaly counts, continuous intervals, detection overlap,
-        Jaccard similarity and Isolation Forest sensitivity.
-        """
-    )
+    st.markdown("""
+    Evaluate the statistical and machine-learning approaches through
+    anomaly frequency, detection agreement, similarity and model
+    sensitivity. The comparison helps identify how methodological
+    choices influence the detection of unusual solar-wind conditions.
+    """)
 
-    # -----------------------------------------
-    # 1. Detection summary
-    # -----------------------------------------
+    st.divider()
+
+    # =========================================
+    # 1. DETECTION SUMMARY
+    # =========================================
 
     st.subheader("1. Detection Summary")
 
@@ -2460,43 +2462,84 @@ elif page == "Method Comparison":
 
     comparison_df = pd.DataFrame(comparison)
 
+    # Summary metrics
+
+    col1, col2, col3 = st.columns(3)
+
+    for col, row in zip(
+        [col1, col2, col3],
+        comparison
+    ):
+
+        with col:
+            st.metric(
+                label=row["Method"],
+                value=f'{row["Anomalous Observations"]:,}',
+                delta=f'{row["Anomaly Percentage"]:.2f}% anomalous'
+            )
+
+            st.caption(
+                f'{row["Continuous Intervals"]} continuous intervals'
+            )
+
+    st.markdown("#### Detailed Method Comparison")
+
     st.dataframe(
         comparison_df.round(3),
         use_container_width=True,
         hide_index=True
     )
 
-    fig_counts = go.Figure(
-        data=[
-            go.Bar(
-                x=comparison_df["Method"],
-                y=comparison_df["Anomalous Observations"],
-                text=comparison_df["Anomalous Observations"],
-                textposition="outside"
+    fig_counts = go.Figure()
+
+    fig_counts.add_trace(
+        go.Bar(
+            x=comparison_df["Method"],
+            y=comparison_df["Anomalous Observations"],
+            text=comparison_df["Anomalous Observations"],
+            textposition="outside",
+            marker_color=["#F5C451", "#E69A45", "#43B8D1"],
+            hovertemplate=(
+                "<b>%{x}</b><br>"
+                "Anomalous observations: %{y:,}"
+                "<extra></extra>"
             )
-        ]
+        )
     )
 
     fig_counts.update_layout(
-        title="Anomalous Observation Counts",
+        title="Anomalous Observations by Detection Method",
         xaxis_title="Detection Method",
         yaxis_title="Number of Anomalous Observations",
-        template="plotly_white",
-        height=420
+        height=430,
+        showlegend=False
     )
+
     apply_solarwatch_theme(fig_counts)
+
     st.plotly_chart(
         fig_counts,
         use_container_width=True
     )
 
+    st.caption(
+        "Counts and percentages above refer to the currently selected "
+        "date range. A larger count indicates broader detection, not "
+        "necessarily greater physical accuracy."
+    )
+
     st.divider()
 
-    # -----------------------------------------
-    # 2. Detection overlap
-    # -----------------------------------------
+    # =========================================
+    # 2. DETECTION OVERLAP
+    # =========================================
 
     st.subheader("2. Detection Overlap")
+
+    st.markdown("""
+    This section examines whether the three methods identify the
+    same unusual observations or detect different subsets of the data.
+    """)
 
     overlap_data = filtered_results[
         [
@@ -2527,12 +2570,37 @@ elif page == "Method Comparison":
             "Detection Combination": label,
             "Observations": int(mask.sum()),
             "Percentage": (
-                mask.mean() * 100
-                if len(mask) else 0
+                mask.mean() * 100 if len(mask) else 0
             )
         }
         for label, mask in overlap_groups.items()
     ])
+
+    # Agreement metrics
+
+    common_count = int(
+        (z & mad & isolation).sum()
+    )
+
+    normal_count = int(
+        (~z & ~mad & ~isolation).sum()
+    )
+
+    overlap_col1, overlap_col2 = st.columns(2)
+
+    with overlap_col1:
+        st.metric(
+            "Detected by all three methods",
+            f"{common_count:,}"
+        )
+
+    with overlap_col2:
+        st.metric(
+            "Normal by all three methods",
+            f"{normal_count:,}"
+        )
+
+    st.markdown("#### Detection Combination Table")
 
     st.dataframe(
         overlap_summary.round(3),
@@ -2540,38 +2608,58 @@ elif page == "Method Comparison":
         hide_index=True
     )
 
-    fig_overlap = go.Figure(
-        data=[
-            go.Bar(
-                x=overlap_summary["Detection Combination"],
-                y=overlap_summary["Observations"],
-                text=overlap_summary["Observations"],
-                textposition="outside"
+    fig_overlap = go.Figure()
+
+    fig_overlap.add_trace(
+        go.Bar(
+            x=overlap_summary["Detection Combination"],
+            y=overlap_summary["Observations"],
+            text=overlap_summary["Observations"],
+            textposition="outside",
+            marker_color="#43B8D1",
+            hovertemplate=(
+                "<b>%{x}</b><br>"
+                "Observations: %{y:,}"
+                "<extra></extra>"
             )
-        ]
+        )
     )
 
     fig_overlap.update_layout(
         title="Observation-Level Detection Agreement",
         xaxis_title="Detection Combination",
         yaxis_title="Number of Observations",
-        template="plotly_white",
-        height=480,
+        height=520,
+        showlegend=False,
         xaxis_tickangle=-35
     )
+
     apply_solarwatch_theme(fig_overlap)
+
     st.plotly_chart(
         fig_overlap,
         use_container_width=True
     )
 
+    st.info(
+        "Observations detected by only one method represent "
+        "method-specific detections. These are useful candidates "
+        "for further physical investigation, not automatically "
+        "false positives or confirmed physical events."
+    )
+
     st.divider()
 
-    # -----------------------------------------
-    # 3. Jaccard similarity
-    # -----------------------------------------
+    # =========================================
+    # 3. JACCARD SIMILARITY
+    # =========================================
 
     st.subheader("3. Jaccard Similarity")
+
+    st.markdown("""
+    Jaccard similarity quantifies the agreement between two methods
+    based on the intersection and union of their detected anomalies.
+    """)
 
     def jaccard(a, b):
 
@@ -2607,14 +2695,13 @@ elif page == "Method Comparison":
                 method_masks[second]
             )
 
-    st.write(
-        "Jaccard similarity measures the proportion of shared "
-        "anomalies relative to the union of anomalies detected "
-        "by two methods."
-    )
-
     st.latex(
         r"J(A,B)=\frac{|A\cap B|}{|A\cup B|}"
+    )
+
+    st.caption(
+        "A value of 1 indicates identical anomaly sets, while "
+        "a value of 0 indicates no shared detected anomalies."
     )
 
     fig_jaccard = go.Figure(
@@ -2624,43 +2711,75 @@ elif page == "Method Comparison":
             y=jaccard_matrix.index,
             zmin=0,
             zmax=1,
-            colorscale="Blues",
+            colorscale=[
+                [0, "#10243E"],
+                [0.5, "#267A9D"],
+                [1, "#F5C451"]
+            ],
             text=np.round(jaccard_matrix.values, 3),
             texttemplate="%{text}",
-            colorbar_title="Jaccard"
+            textfont=dict(
+                color="#FFFFFF",
+                size=17
+            ),
+            colorbar=dict(
+                title=dict(
+                    text="Jaccard",
+                    font=dict(color="#E8EDF5")
+                ),
+                tickfont=dict(color="#E8EDF5")
+            ),
+            hovertemplate=(
+                "Method 1: %{y}<br>"
+                "Method 2: %{x}<br>"
+                "Similarity: %{z:.3f}"
+                "<extra></extra>"
+            )
         )
     )
 
     fig_jaccard.update_layout(
         title="Pairwise Detection Similarity",
         height=450,
-        template="plotly_white"
+        xaxis_title="Detection Method",
+        yaxis_title="Detection Method"
     )
+
     apply_solarwatch_theme(fig_jaccard)
+
     st.plotly_chart(
         fig_jaccard,
         use_container_width=True
     )
+
+    st.markdown("#### Numerical Similarity Matrix")
 
     st.dataframe(
         jaccard_matrix.round(3),
         use_container_width=True
     )
 
+    st.info(
+        "Jaccard similarity measures agreement in detected labels. "
+        "It does not establish that either method is physically correct."
+    )
+
     st.divider()
 
-    # -----------------------------------------
-    # 4. Isolation Forest sensitivity
-    # -----------------------------------------
+    # =========================================
+    # 4. ISOLATION FOREST SENSITIVITY
+    # =========================================
 
     st.subheader("4. Isolation Forest Contamination Sensitivity")
 
-    st.write(
-        "The contamination parameter controls the expected "
-        "proportion of anomalies identified by Isolation Forest. "
-        "The following models use the same five input features, "
-        "200 estimators and random seed."
-    )
+    st.markdown("""
+    The contamination parameter controls the expected proportion
+    of observations classified as anomalies by Isolation Forest.
+
+    The following sensitivity experiment uses five input features,
+    200 estimators and a fixed random seed. It is performed on the
+    full dataset rather than the currently selected date range.
+    """)
 
     @st.cache_data
     def calculate_if_sensitivity(data):
@@ -2727,9 +2846,9 @@ elif page == "Method Comparison":
         "Calculating Isolation Forest sensitivity..."
     ):
 
-        sensitivity_df = calculate_if_sensitivity(
-            df
-        )
+        sensitivity_df = calculate_if_sensitivity(df)
+
+    st.markdown("#### Sensitivity Results")
 
     st.dataframe(
         sensitivity_df.round(3),
@@ -2743,41 +2862,114 @@ elif page == "Method Comparison":
         go.Scatter(
             x=sensitivity_df["Contamination (%)"],
             y=sensitivity_df["Anomalous Observations"],
-            mode="lines+markers",
-            name="Anomalous observations"
+            mode="lines+markers+text",
+            text=sensitivity_df["Anomalous Observations"],
+            textposition="top center",
+            name="Anomalous observations",
+            line=dict(
+                color="#F5C451",
+                width=3
+            ),
+            marker=dict(
+                size=10,
+                color="#43B8D1",
+                line=dict(
+                    color="#FFFFFF",
+                    width=1
+                )
+            ),
+            hovertemplate=(
+                "Contamination: %{x:.1f}%<br>"
+                "Anomalous observations: %{y:,}"
+                "<extra></extra>"
+            )
         )
     )
 
     fig_sensitivity.update_layout(
-        title="Isolation Forest Sensitivity to Contamination",
+        title="Effect of Contamination on Anomaly Detection",
         xaxis_title="Contamination (%)",
         yaxis_title="Anomalous Observations",
-        template="plotly_white",
-        height=420
+        height=440,
+        showlegend=False
     )
+
     apply_solarwatch_theme(fig_sensitivity)
+
     st.plotly_chart(
         fig_sensitivity,
         use_container_width=True
     )
 
+    st.markdown("#### Interpretation")
+
     st.info(
-        "A higher anomaly count does not necessarily indicate "
-        "better detection. Contamination sensitivity should be "
-        "interpreted alongside physical validation and event "
-        "catalogue evidence."
+        "Increasing contamination generally increases the number "
+        "of observations classified as anomalous. However, a higher "
+        "anomaly count does not necessarily indicate better detection. "
+        "Sensitivity must be interpreted alongside physical evidence "
+        "and event-catalogue validation."
     )
+
+    st.divider()
+
+    # =========================================
+    # 5. DOWNLOADABLE RESULTS
+    # =========================================
+
+    st.subheader("5. Export Comparative Results")
 
     comparison_csv = comparison_df.to_csv(
         index=False
     ).encode("utf-8")
 
-    st.download_button(
-        label="Download Method Comparison Summary",
-        data=comparison_csv,
-        file_name="SolarWatch_Method_Comparison.csv",
-        mime="text/csv"
-    )
+    overlap_csv = overlap_summary.to_csv(
+        index=False
+    ).encode("utf-8")
+
+    jaccard_csv = jaccard_matrix.to_csv().encode("utf-8")
+
+    sensitivity_csv = sensitivity_df.to_csv(
+        index=False
+    ).encode("utf-8")
+
+    download_col1, download_col2 = st.columns(2)
+
+    with download_col1:
+
+        st.download_button(
+            label="Download Method Comparison Summary",
+            data=comparison_csv,
+            file_name="SolarWatch_Method_Comparison.csv",
+            mime="text/csv",
+            use_container_width=True
+        )
+
+        st.download_button(
+            label="Download Detection Overlap",
+            data=overlap_csv,
+            file_name="SolarWatch_Detection_Overlap.csv",
+            mime="text/csv",
+            use_container_width=True
+        )
+
+    with download_col2:
+
+        st.download_button(
+            label="Download Jaccard Matrix",
+            data=jaccard_csv,
+            file_name="SolarWatch_Jaccard_Similarity.csv",
+            mime="text/csv",
+            use_container_width=True
+        )
+
+        st.download_button(
+            label="Download IF Sensitivity Results",
+            data=sensitivity_csv,
+            file_name="SolarWatch_IF_Sensitivity.csv",
+            mime="text/csv",
+            use_container_width=True
+        )
 
 # ==================================================
 # DATA QUALITY
