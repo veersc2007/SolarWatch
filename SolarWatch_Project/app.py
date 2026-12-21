@@ -3251,23 +3251,6 @@ elif page == "Data Quality":
             t=65,
             b=25
         ),
-    
-        annotations=[
-            dict(
-                text=(
-                    f"<b>{completely_complete:,}</b>"
-                    "<br><span style='font-size:12px'>Complete rows</span>"
-                ),
-                x=0.42,
-                y=0.5,
-                showarrow=False,
-                font=dict(
-                    size=20,
-                    color="#F5C451"
-                )
-            )
-        ],
-    
         showlegend=True
     )
     
