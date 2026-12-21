@@ -159,24 +159,6 @@ footer {
 </style>
 """, unsafe_allow_html=True)
 
-# ==================================================
-# APPLICATION HEADER
-# ==================================================
-
-st.title("☀️ SolarWatch")
-
-st.caption(
-    "Solar Wind Anomaly Detection and Physical Event Investigation"
-)
-
-st.markdown(
-    """
-    An interactive research application for exploring solar-wind
-    observations, identifying unusual variations and investigating
-    their relationship with geomagnetic activity.
-    """
-)
-
 
 # ==================================================
 # FEATURE DEFINITIONS
