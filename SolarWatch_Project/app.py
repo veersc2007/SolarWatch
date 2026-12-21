@@ -463,19 +463,16 @@ if page == "Dashboard":
     # HERO SECTION
     # ----------------------------------------------
 
-    st.markdown("""
+
+    st.html("""
     <div style="
-        background: linear-gradient(
-            120deg,
-            #102541,
-            #071426
-        );
+        background: linear-gradient(120deg, #102541, #071426);
         padding: 30px;
         border-radius: 18px;
         border: 1px solid #365171;
         margin-bottom: 25px;
     ">
-
+    
         <h1 style="
             font-size: 48px;
             color: #F5C451;
@@ -483,7 +480,7 @@ if page == "Dashboard":
         ">
             ☀️ SolarWatch
         </h1>
-
+    
         <h3 style="
             color: #E6B94E;
             font-size: 19px;
@@ -492,7 +489,7 @@ if page == "Dashboard":
             Solar Wind Anomaly Detection and
             Physical Event Investigation
         </h3>
-
+    
         <p style="
             color: #D5E0EE;
             font-size: 16px;
@@ -506,9 +503,10 @@ if page == "Dashboard":
             and investigating their relationship with
             geomagnetic activity.
         </p>
-
+    
     </div>
-    """, unsafe_allow_html=True)
+    """)
+
 
 
     # ----------------------------------------------
@@ -709,36 +707,34 @@ if page == "Dashboard":
 
         with module_columns[i % 3]:
 
-            st.markdown(f"""
+                        
+            st.html(f"""
             <div style="
-                background: linear-gradient(
-                    145deg,
-                    #132A46,
-                    #0B1C33
-                );
+                background: linear-gradient(145deg, #132A46, #0B1C33);
                 padding: 20px;
                 border-radius: 12px;
                 border: 1px solid #365171;
                 min-height: 125px;
                 margin-bottom: 12px;
             ">
-
+            
                 <h4 style="
                     color: #F5C451;
                     margin-bottom: 10px;
                 ">
                     {title}
                 </h4>
-
+            
                 <p style="
                     color: #D5E0EE;
                     font-size: 14px;
                 ">
                     {description}
                 </p>
-
+            
             </div>
-            """, unsafe_allow_html=True)
+            """)
+
 
 
     # ----------------------------------------------
