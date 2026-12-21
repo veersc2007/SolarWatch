@@ -12,11 +12,152 @@ from pathlib import Path
 # ==================================================
 
 st.set_page_config(
-    page_title="SolarWatch",
+    page_title="SolarWatch | Space Weather Research",
     page_icon="☀️",
     layout="wide"
 )
 
+
+# ==================================================
+# SOLARWATCH PREMIUM VISUAL THEME
+# ==================================================
+
+st.markdown("""
+<style>
+
+/* Main application background */
+
+.stApp {
+    background-color: #071426;
+    color: #F3F5FA;
+}
+
+/* Main content area */
+
+section[data-testid="stMain"] {
+    background-color: #071426;
+}
+
+/* Sidebar */
+
+section[data-testid="stSidebar"] {
+    background-color: #0B1C33;
+    border-right: 1px solid #263D5C;
+}
+
+/* Main headings */
+
+h1, h2, h3 {
+    color: #F5C451 !important;
+    font-weight: 700 !important;
+}
+
+/* General text */
+
+p, label, li {
+    color: #E2E8F0;
+}
+
+/* Metric cards */
+
+div[data-testid="stMetric"] {
+    background: linear-gradient(
+        145deg,
+        #132A46,
+        #0B1C33
+    );
+    border: 1px solid #365171;
+    padding: 20px;
+    border-radius: 14px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.25);
+}
+
+div[data-testid="stMetricLabel"] {
+    color: #C5D2E3 !important;
+}
+
+div[data-testid="stMetricValue"] {
+    color: #F5C451 !important;
+    font-weight: 700;
+}
+
+/* Dataframes */
+
+div[data-testid="stDataFrame"] {
+    border: 1px solid #365171;
+    border-radius: 10px;
+}
+
+/* Buttons */
+
+.stButton > button {
+    background-color: #D99B24;
+    color: #071426;
+    border: none;
+    border-radius: 8px;
+    font-weight: 700;
+}
+
+.stButton > button:hover {
+    background-color: #F5C451;
+    color: #071426;
+    border: none;
+}
+
+/* Download buttons */
+
+.stDownloadButton > button {
+    background-color: #D99B24;
+    color: #071426;
+    border: none;
+    border-radius: 8px;
+    font-weight: 700;
+}
+
+/* Select boxes */
+
+div[data-baseweb="select"] > div {
+    background-color: #132A46;
+    border-color: #365171;
+    color: white;
+}
+
+/* Input fields */
+
+.stTextInput input {
+    background-color: #132A46;
+    color: white;
+}
+
+/* Dividers */
+
+hr {
+    border-color: #365171;
+}
+
+/* Information messages */
+
+div[data-testid="stAlert"] {
+    background-color: #132A46;
+    border: 1px solid #365171;
+    border-radius: 10px;
+}
+
+/* Sidebar headings */
+
+section[data-testid="stSidebar"] h1,
+section[data-testid="stSidebar"] h2 {
+    color: #F5C451 !important;
+}
+
+/* Footer */
+
+footer {
+    visibility: hidden;
+}
+
+</style>
+""", unsafe_allow_html=True)
 
 # ==================================================
 # APPLICATION HEADER
@@ -312,60 +453,305 @@ filtered_results = results.loc[
 ].copy()
 
 
+
 # ==================================================
-# DASHBOARD
+# PREMIUM SOLARWATCH DASHBOARD
 # ==================================================
 
 if page == "Dashboard":
 
-    st.header("Research Dashboard")
+    # ----------------------------------------------
+    # HERO SECTION
+    # ----------------------------------------------
 
-    c1, c2, c3 = st.columns(3)
+    st.markdown("""
+    <div style="
+        background: linear-gradient(
+            120deg,
+            #102541,
+            #071426
+        );
+        padding: 30px;
+        border-radius: 18px;
+        border: 1px solid #365171;
+        margin-bottom: 25px;
+    ">
+
+        <h1 style="
+            font-size: 48px;
+            color: #F5C451;
+            margin-bottom: 5px;
+        ">
+            ☀️ SolarWatch
+        </h1>
+
+        <h3 style="
+            color: #E6B94E;
+            font-size: 19px;
+            font-weight: 400;
+        ">
+            Solar Wind Anomaly Detection and
+            Physical Event Investigation
+        </h3>
+
+        <p style="
+            color: #D5E0EE;
+            font-size: 16px;
+            line-height: 1.7;
+            margin-top: 20px;
+        ">
+            An interactive scientific research platform
+            for exploring solar-wind observations,
+            identifying unusual variations using
+            statistical and machine-learning techniques,
+            and investigating their relationship with
+            geomagnetic activity.
+        </p>
+
+    </div>
+    """, unsafe_allow_html=True)
+
+
+    # ----------------------------------------------
+    # KEY RESEARCH METRICS
+    # ----------------------------------------------
+
+    st.subheader("Research at a Glance")
+
+    total_observations = len(df)
+
+    complete_observations = len(results)
+
+    incomplete_observations = (
+        total_observations - complete_observations
+    )
+
+    completeness = (
+        complete_observations / total_observations * 100
+        if total_observations > 0 else 0
+    )
+
+    c1, c2, c3, c4 = st.columns(4)
 
     c1.metric(
         "Total Observations",
-        f"{len(df):,}"
+        f"{total_observations:,}"
     )
 
     c2.metric(
         "Complete Observations",
-        f"{len(results):,}"
+        f"{complete_observations:,}"
     )
 
     c3.metric(
-        "Missing Measurements",
-        f"{df[features].isna().sum().sum():,}"
+        "Incomplete Observations",
+        f"{incomplete_observations:,}"
+    )
+
+    c4.metric(
+        "Data Completeness",
+        f"{completeness:.2f}%"
     )
 
     st.divider()
 
-    st.subheader("Anomaly Detection Summary")
+
+    # ----------------------------------------------
+    # SOLAR WIND VELOCITY OVERVIEW
+    # ----------------------------------------------
+
+    st.subheader(
+        "Solar Wind Velocity — 2020 to 2021"
+    )
+
+    velocity_data = df.dropna(
+        subset=["Timestamp", "Vsw_km_s"]
+    ).sort_values("Timestamp")
+
+    fig_velocity = go.Figure()
+
+    fig_velocity.add_trace(
+        go.Scatter(
+            x=velocity_data["Timestamp"],
+            y=velocity_data["Vsw_km_s"],
+            mode="lines",
+            name="Solar Wind Velocity",
+            line=dict(
+                color="#F5B82E",
+                width=1.5
+            ),
+            fill="tozeroy",
+            fillcolor="rgba(245,184,46,0.10)"
+        )
+    )
+
+    fig_velocity.update_layout(
+        template="plotly_dark",
+        title="Hourly Solar Wind Velocity",
+        xaxis_title="Time (UTC)",
+        yaxis_title="Velocity (km/s)",
+        height=430,
+        paper_bgcolor="#071426",
+        plot_bgcolor="#0B1C33",
+        font=dict(
+            color="#E8EDF5"
+        ),
+        hovermode="x unified",
+        margin=dict(
+            l=30,
+            r=30,
+            t=60,
+            b=30
+        )
+    )
+
+    st.plotly_chart(
+        fig_velocity,
+        use_container_width=True
+    )
+
+    st.divider()
+
+
+    # ----------------------------------------------
+    # ANOMALY DETECTION SUMMARY
+    # ----------------------------------------------
+
+    st.subheader(
+        "Comparative Anomaly Detection Results"
+    )
 
     summary = []
 
     for name, column in method_columns.items():
 
-        count = results[column].sum()
+        count = int(results[column].sum())
+
+        percentage = (
+            count / len(results) * 100
+            if len(results) > 0 else 0
+        )
+
+        intervals = extract_intervals(
+            results,
+            column
+        )
 
         summary.append({
-            "Method": name,
-            "Anomalous Observations": int(count),
-            "Anomaly Percentage": (
-                count / len(results) * 100
-            )
+
+            "Detection Method": name,
+
+            "Anomalous Observations": count,
+
+            "Anomaly Percentage": round(
+                percentage, 3
+            ),
+
+            "Continuous Intervals": len(intervals)
+
         })
 
+    summary_df = pd.DataFrame(summary)
+
     st.dataframe(
-        pd.DataFrame(summary).round(3),
+        summary_df,
         use_container_width=True,
         hide_index=True
     )
 
-    st.info(
-        "Use the sidebar to select parameters, methods "
-        "and observation periods."
-    )
+    st.divider()
 
+
+    # ----------------------------------------------
+    # RESEARCH MODULES
+    # ----------------------------------------------
+
+    st.subheader("Explore the Research")
+
+    research_modules = [
+
+        (
+            "Solar Wind Explorer",
+            "Explore variations in solar-wind parameters."
+        ),
+
+        (
+            "Anomaly Detection",
+            "Identify unusual observations and intervals."
+        ),
+
+        (
+            "Event Catalogue",
+            "Investigate possible physical origins."
+        ),
+
+        (
+            "Geomagnetic Analysis",
+            "Study solar-wind and geomagnetic coupling."
+        ),
+
+        (
+            "Method Comparison",
+            "Compare statistical and ML approaches."
+        ),
+
+        (
+            "Data Quality",
+            "Assess missing observations and completeness."
+        )
+
+    ]
+
+    module_columns = st.columns(3)
+
+    for i, (title, description) in enumerate(
+        research_modules
+    ):
+
+        with module_columns[i % 3]:
+
+            st.markdown(f"""
+            <div style="
+                background: linear-gradient(
+                    145deg,
+                    #132A46,
+                    #0B1C33
+                );
+                padding: 20px;
+                border-radius: 12px;
+                border: 1px solid #365171;
+                min-height: 125px;
+                margin-bottom: 12px;
+            ">
+
+                <h4 style="
+                    color: #F5C451;
+                    margin-bottom: 10px;
+                ">
+                    {title}
+                </h4>
+
+                <p style="
+                    color: #D5E0EE;
+                    font-size: 14px;
+                ">
+                    {description}
+                </p>
+
+            </div>
+            """, unsafe_allow_html=True)
+
+
+    # ----------------------------------------------
+    # SCIENTIFIC NOTE
+    # ----------------------------------------------
+
+    st.info(
+        "SolarWatch is a retrospective research and "
+        "visualisation application. Detected anomalies "
+        "require physical investigation and external "
+        "validation before assigning an event classification."
+    )
 
 # ==================================================
 # SOLAR WIND EXPLORER
