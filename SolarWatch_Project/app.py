@@ -1490,70 +1490,229 @@ elif page == "Event Catalogue":
         }
     ]
 
+    
+    # ==============================================
+    # PREPARE EVENT DATA
+    # ==============================================
+
     event_df = pd.DataFrame(events)
 
-    # Search and filtering controls
-    search_text = st.text_input(
-        "Search events",
-        placeholder="Search date, event or physical classification..."
+    event_df["Date"] = pd.to_datetime(
+        event_df["Date"]
     )
 
-    classifications = sorted(
-        event_df["Classification"].unique()
+    # Broad physical categories for filtering
+    def classify_event_category(classification):
+
+        text = classification.lower()
+
+        if "cme" in text or "shock" in text:
+            return "CME / Shock"
+
+        elif "hss" in text or "coronal-hole" in text:
+            return "High-Speed Stream"
+
+        elif "cir" in text or "compression" in text:
+            return "SIR / CIR / Compression"
+
+        else:
+            return "Other / Uncertain"
+
+    event_df["Physical Category"] = (
+        event_df["Classification"]
+        .apply(classify_event_category)
     )
 
-    selected_classifications = st.multiselect(
-        "Filter by physical classification",
-        classifications,
-        default=classifications
+    # ==============================================
+    # INTRODUCTION
+    # ==============================================
+
+    st.markdown(
+        """
+        This catalogue presents independently investigated
+        solar-wind anomaly candidates. Each event is assessed
+        using solar-wind signatures, external event reports
+        and geomagnetic observations.
+        """
     )
+
+    st.divider()
+
+    # ==============================================
+    # SEARCH AND FILTERS
+    # ==============================================
+
+    st.subheader("Explore Investigated Events")
+
+    col_search, col_category, col_evidence = st.columns(
+        [2, 1.5, 1.5]
+    )
+
+    with col_search:
+
+        search_text = st.text_input(
+            "Search events",
+            placeholder="Search date, event or classification..."
+        )
+
+    with col_category:
+
+        categories = sorted(
+            event_df["Physical Category"].unique()
+        )
+
+        selected_categories = st.multiselect(
+            "Physical event category",
+            categories,
+            default=categories
+        )
+
+    with col_evidence:
+
+        evidence_options = sorted(
+            event_df["Evidence"].unique()
+        )
+
+        selected_evidence = st.multiselect(
+            "Evidence strength",
+            evidence_options,
+            default=evidence_options
+        )
 
     filtered_events = event_df[
-        event_df["Classification"].isin(
-            selected_classifications
+        event_df["Physical Category"].isin(
+            selected_categories
+        )
+        &
+        event_df["Evidence"].isin(
+            selected_evidence
         )
     ].copy()
 
     if search_text.strip():
+
         search_mask = filtered_events.apply(
             lambda row: search_text.lower() in
             " ".join(row.astype(str)).lower(),
             axis=1
         )
-        filtered_events = filtered_events[search_mask]
 
-    # Summary metrics
-    c1, c2, c3 = st.columns(3)
+        filtered_events = filtered_events[
+            search_mask
+        ]
+
+    # ==============================================
+    # SUMMARY METRICS
+    # ==============================================
+
+    st.subheader("Catalogue Overview")
+
+    total_events = len(filtered_events)
+
+    strong_events = int(
+        filtered_events["Evidence"]
+        .str.startswith("Strongly supported")
+        .sum()
+    )
+
+    provisional_events = int(
+        filtered_events["Evidence"]
+        .str.startswith("Provisional")
+        .sum()
+    )
+
+    supported_events = (
+        total_events
+        - strong_events
+        - provisional_events
+    )
+
+    c1, c2, c3, c4 = st.columns(4)
 
     c1.metric(
-        "Investigated event entries",
-        len(filtered_events)
+        "Investigated Events",
+        f"{total_events}"
     )
 
     c2.metric(
-        "Strongly supported",
-        int(
-            filtered_events["Evidence"].str.startswith(
-                "Strongly supported"
-            ).sum()
-        )
+        "Strongly Supported",
+        f"{strong_events}"
     )
 
     c3.metric(
-        "Provisional classifications",
-        int(
-            filtered_events["Evidence"].str.startswith(
-                "Provisional"
-            ).sum()
-        )
+        "Supported",
+        f"{supported_events}"
+    )
+
+    c4.metric(
+        "Provisional",
+        f"{provisional_events}"
     )
 
     st.divider()
 
-    st.subheader("Investigated Events")
+    # ==============================================
+    # CLASSIFICATION DISTRIBUTION
+    # ==============================================
 
-    st.dataframe(
-        filtered_events[
+    st.subheader("Physical Classification Distribution")
+
+    if not filtered_events.empty:
+
+        category_counts = (
+            filtered_events["Physical Category"]
+            .value_counts()
+            .reset_index()
+        )
+
+        category_counts.columns = [
+            "Category",
+            "Number of Events"
+        ]
+
+        fig_category = go.Figure(
+            data=[
+                go.Bar(
+                    x=category_counts["Category"],
+                    y=category_counts["Number of Events"],
+                    text=category_counts["Number of Events"],
+                    textposition="outside",
+                    marker_color="#F5C451"
+                )
+            ]
+        )
+
+        fig_category.update_layout(
+            title="Investigated Events by Physical Category",
+            xaxis_title="Physical Category",
+            yaxis_title="Number of Investigated Events",
+            height=430
+        )
+
+        apply_solarwatch_theme(fig_category)
+
+        st.plotly_chart(
+            fig_category,
+            use_container_width=True
+        )
+
+    else:
+
+        st.info(
+            "No events match the selected filters."
+        )
+
+    st.divider()
+
+    # ==============================================
+    # EVENT TABLE
+    # ==============================================
+
+    st.subheader("Investigated Event Records")
+
+    if not filtered_events.empty:
+
+        display_events = filtered_events[
             [
                 "Date",
                 "Event",
@@ -1562,36 +1721,116 @@ elif page == "Event Catalogue":
                 "Evidence",
                 "Dst"
             ]
-        ],
-        use_container_width=True,
-        hide_index=True
-    )
+        ].copy()
+
+        display_events["Date"] = (
+            display_events["Date"]
+            .dt.strftime("%d %b %Y")
+        )
+
+        st.dataframe(
+            display_events,
+            use_container_width=True,
+            hide_index=True
+        )
+
+        # Download complete filtered catalogue
+        download_df = filtered_events.drop(
+            columns=["Date"]
+        ).copy()
+
+        download_df.insert(
+            0,
+            "Date",
+            filtered_events["Date"].dt.strftime("%Y-%m-%d")
+        )
+
+        event_csv = download_df.to_csv(
+            index=False
+        ).encode("utf-8")
+
+        st.download_button(
+            label="Download Investigated Event Catalogue",
+            data=event_csv,
+            file_name="SolarWatch_Investigated_Events.csv",
+            mime="text/csv"
+        )
+
+    else:
+
+        st.info(
+            "No event records are available for the current filters."
+        )
 
     st.divider()
 
-    st.subheader("Physical Investigation Details")
+    # ==============================================
+    # EXPANDABLE SCIENTIFIC INVESTIGATIONS
+    # ==============================================
 
-    for _, event in filtered_events.iterrows():
-
-        with st.expander(
-            f"{event['Event']} — {event['Classification']}"
-        ):
-
-            st.write("**Candidate interval:**", event["Interval"])
-            st.write("**Evidence assessment:**", event["Evidence"])
-            st.write("**Geomagnetic response:**", event["Dst"])
-
-            st.markdown("**Scientific interpretation**")
-            st.write(event["Details"])
+    st.subheader("Detailed Physical Investigations")
 
     st.caption(
-        "Research catalogue: classifications reflect the strength "
-        "of independent evidence and the limitations of hourly "
-        "OMNI observations. Candidate detections do not, by "
-        "themselves, establish physical event identity. "
-        "Detection-method provenance varies between entries."
+        "Expand an event to examine its candidate interval, "
+        "evidence strength, geomagnetic response and physical interpretation."
     )
 
+    if not filtered_events.empty:
+
+        for _, event in filtered_events.iterrows():
+
+            with st.expander(
+                f"{event['Event']}  |  {event['Classification']}"
+            ):
+
+                col1, col2 = st.columns(2)
+
+                with col1:
+
+                    st.markdown("**Candidate interval**")
+                    st.write(event["Interval"])
+
+                    st.markdown("**Physical classification**")
+                    st.write(event["Classification"])
+
+                with col2:
+
+                    st.markdown("**Evidence assessment**")
+                    st.write(event["Evidence"])
+
+                    st.markdown("**Geomagnetic response**")
+                    st.write(event["Dst"])
+
+                st.divider()
+
+                st.markdown(
+                    "**Scientific interpretation**"
+                )
+
+                st.write(event["Details"])
+
+    # ==============================================
+    # SCIENTIFIC CAUTION
+    # ==============================================
+
+    st.divider()
+
+    st.subheader("Scientific Interpretation and Limitations")
+
+    st.info(
+        """
+        Anomaly detection identifies unusual solar-wind
+        measurements; it does not independently identify
+        their physical origin.
+
+        Event classifications in this catalogue are based
+        on external evidence and the observed evolution of
+        multiple solar-wind parameters. Some associations
+        remain provisional, particularly where hourly
+        observations cannot resolve an exact shock or
+        stream-interaction boundary.
+        """
+    )
 
 # ==================================================
 # GEOMAGNETIC ANALYSIS
