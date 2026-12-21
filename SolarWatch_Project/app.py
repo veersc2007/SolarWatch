@@ -974,19 +974,33 @@ elif page == "Solar Wind Explorer":
             "not establish the physical origin of an event."
         )
 
+
 # ==================================================
-# ANOMALY DETECTION
+# PREMIUM ANOMALY DETECTION EXPLORER
 # ==================================================
 
 elif page == "Anomaly Detection":
 
     st.header("Anomaly Detection Explorer")
 
+    st.markdown(
+        """
+        Identify unusual variations in solar-wind
+        observations using statistical and machine-learning
+        approaches. Examine individual detections and
+        continuous anomalous intervals.
+        """
+    )
+
+    # ----------------------------------------------
+    # SELECTED DETECTION METHOD
+    # ----------------------------------------------
+
     anomaly_column = method_columns[method]
 
     anomaly_data = filtered_results.loc[
         filtered_results[anomaly_column]
-    ]
+    ].copy()
 
     total = len(filtered_results)
     count = len(anomaly_data)
@@ -996,10 +1010,23 @@ elif page == "Anomaly Detection":
         if total > 0 else 0
     )
 
-    c1, c2, c3 = st.columns(3)
+    # ----------------------------------------------
+    # SUMMARY METRICS
+    # ----------------------------------------------
+
+    st.subheader("Detection Summary")
+
+    intervals = extract_intervals(
+        filtered_results,
+        anomaly_column
+    )
+
+    number_of_intervals = len(intervals)
+
+    c1, c2, c3, c4 = st.columns(4)
 
     c1.metric(
-        "Selected Method",
+        "Detection Method",
         method
     )
 
@@ -1013,185 +1040,203 @@ elif page == "Anomaly Detection":
         f"{percentage:.2f}%"
     )
 
+    c4.metric(
+        "Continuous Intervals",
+        f"{number_of_intervals:,}"
+    )
+
     st.divider()
+
+    # ----------------------------------------------
+    # TIME SERIES ANOMALY VISUALISATION
+    # ----------------------------------------------
+
+    st.subheader(
+        f"Detected Anomalies — {parameter_labels[parameter]}"
+    )
 
     fig = go.Figure()
 
+    # Original solar-wind observations
     fig.add_trace(
         go.Scatter(
             x=filtered_results["Timestamp"],
             y=filtered_results[parameter],
+
             mode="lines",
-            name="Solar Wind Observations"
+
+            name="Solar Wind Observations",
+
+            line=dict(
+                color="#D5E0EE",
+                width=1.3
+            ),
+
+            hovertemplate=(
+                "Time: %{x|%d %b %Y %H:%M} UTC"
+                "<br>Value: %{y:,.2f}"
+                "<extra>Normal/Observed Data</extra>"
+            )
         )
     )
 
+    # Detected anomalies
     fig.add_trace(
         go.Scatter(
             x=anomaly_data["Timestamp"],
             y=anomaly_data[parameter],
+
             mode="markers",
+
             name="Detected Anomalies",
+
             marker=dict(
-                color="red",
-                size=7,
-                symbol="circle"
+                color="#FF5B5B",
+                size=8,
+                symbol="circle",
+                line=dict(
+                    color="#FFFFFF",
+                    width=0.7
+                )
+            ),
+
+            hovertemplate=(
+                "Anomaly: %{x|%d %b %Y %H:%M} UTC"
+                "<br>Value: %{y:,.2f}"
+                "<extra>Detected Anomaly</extra>"
             )
         )
     )
 
     fig.update_layout(
-        title=(
-            f"{parameter_labels[parameter]} "
-            f"— {method}"
-        ),
+        title=f"{method} — Anomaly Identification",
+
         xaxis_title="Time (UTC)",
+
         yaxis_title=parameter_labels[parameter],
-        template="plotly_white",
-        height=600,
-        hovermode="closest"
+
+        height=560,
+
+        hovermode="closest",
+
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=1.02,
+            xanchor="right",
+            x=1
+        )
     )
-    
+
     apply_solarwatch_theme(fig)
-    
+
     st.plotly_chart(
         fig,
         use_container_width=True
     )
 
+    st.caption(
+        "Gold/grey line: observed solar-wind measurements. "
+        "Red markers: observations classified as anomalous "
+        "by the selected detection method."
+    )
+
+    st.divider()
+
+    # ----------------------------------------------
+    # CONTINUOUS ANOMALY INTERVALS
+    # ----------------------------------------------
+
     st.subheader("Continuous Anomaly Intervals")
 
-    intervals = extract_intervals(
-        filtered_results,
-        anomaly_column
+    st.markdown(
+        """
+        Consecutive anomalous hourly observations are
+        grouped into intervals. A gap greater than one
+        hour separates two intervals.
+        """
     )
 
     if not intervals.empty:
 
-        st.write(
-            f"Number of continuous intervals: {len(intervals)}"
+        # Format the interval table for presentation
+        display_intervals = intervals.copy()
+
+        display_intervals.insert(
+            0,
+            "Interval",
+            range(1, len(display_intervals) + 1)
+        )
+
+        display_intervals["Start"] = (
+            display_intervals["Start"]
+            .dt.strftime("%d %b %Y, %H:%M UTC")
+        )
+
+        display_intervals["End"] = (
+            display_intervals["End"]
+            .dt.strftime("%d %b %Y, %H:%M UTC")
+        )
+
+        display_intervals["Duration (hours)"] = (
+            display_intervals["Duration (hours)"]
+            .round(1)
         )
 
         st.dataframe(
-            intervals,
+            display_intervals,
             use_container_width=True,
             hide_index=True
         )
 
-    else:
-
-        st.info(
-            "No anomalous observations were found "
-            "in the selected period."
-        )
-
-    st.divider()
-
-    st.subheader("Download Research Results")
-
-    # -----------------------------------------
-    # 1. Anomaly observation catalogue
-    # -----------------------------------------
-
-    anomaly_columns = [
-        "Z_Anomaly",
-        "MAD_Anomaly",
-        "IF_Anomaly"
-    ]
-
-    anomaly_export = filtered_results.loc[
-        filtered_results[anomaly_columns].any(axis=1)
-    ].copy()
-
-    anomaly_export_columns = [
-        "Timestamp",
-        "Vsw_km_s",
-        "Np_cm3",
-        "Tp_K",
-        "B_nT",
-        "Bz_GSM_nT",
-        "Dst_nT",
-        "Z_Anomaly",
-        "MAD_Anomaly",
-        "IF_Anomaly",
-        "IF_Score"
-    ]
-
-    anomaly_export = anomaly_export[
-        anomaly_export_columns
-    ]
-
-    anomaly_csv = anomaly_export.to_csv(
-        index=False
-    ).encode("utf-8")
-
-    st.write(
-        f"Anomaly observations available for export: "
-        f"{len(anomaly_export):,}"
-    )
-
-    st.download_button(
-        label="Download Anomaly Observation Catalogue",
-        data=anomaly_csv,
-        file_name="SolarWatch_Anomaly_Observations.csv",
-        mime="text/csv"
-    )
-
-    # -----------------------------------------
-    # 2. Continuous interval catalogue
-    # -----------------------------------------
-
-    interval_exports = []
-
-    for method_name, column in method_columns.items():
-
-        method_intervals = extract_intervals(
-            filtered_results,
-            column
-        )
-
-        if not method_intervals.empty:
-
-            method_intervals.insert(
-                0,
-                "Method",
-                method_name
-            )
-
-            interval_exports.append(
-                method_intervals
-            )
-
-    if interval_exports:
-
-        interval_export = pd.concat(
-            interval_exports,
-            ignore_index=True
-        )
-
-        interval_csv = interval_export.to_csv(
+        # Download interval catalogue
+        interval_csv = intervals.to_csv(
             index=False
         ).encode("utf-8")
 
-        st.write(
-            f"Continuous intervals available for export: "
-            f"{len(interval_export):,}"
-        )
-
         st.download_button(
-            label="Download Continuous Interval Catalogue",
+            label="Download Anomaly Interval Catalogue",
             data=interval_csv,
-            file_name="SolarWatch_Continuous_Intervals.csv",
+            file_name=(
+                method.lower().replace(" ", "_")
+                + "_anomaly_intervals.csv"
+            ),
             mime="text/csv"
         )
 
     else:
 
         st.info(
-            "No continuous anomaly intervals are available "
-            "for the selected date range."
+            "No continuous anomaly intervals were found "
+            "for the selected method and observation period."
         )
 
+    st.divider()
+
+    # ----------------------------------------------
+    # SCIENTIFIC INTERPRETATION
+    # ----------------------------------------------
+
+    st.subheader("Scientific Interpretation")
+
+    st.markdown(
+        """
+        An anomaly indicates an observation that is unusual
+        according to the selected detection algorithm.
+        It does not automatically establish the occurrence
+        of a CME, high-speed stream, shock or geomagnetic storm.
+
+        Physical classification requires examination of
+        multiple solar-wind parameters, temporal evolution,
+        geomagnetic response and supporting event catalogues.
+        """
+    )
+
+    st.info(
+        "The detection methods identify statistical or "
+        "multivariate unusualness. Physical interpretation "
+        "is performed separately using event evidence."
+    )
 
 # ==================================================
 # EVENT CATALOGUE
