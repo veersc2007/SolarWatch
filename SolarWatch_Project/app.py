@@ -2979,24 +2979,28 @@ elif page == "Data Quality":
 
     st.header("Data Quality and Completeness Assessment")
 
-    st.markdown(
-        """
-        Assess the completeness of the original solar-wind dataset,
-        identify missing measurements and examine their distribution
-        across parameters and time.
-        """
-    )
+    st.markdown("""
+    Evaluate the integrity of the original solar-wind dataset through
+    parameter-wise missingness, observation completeness and temporal
+    patterns of missing measurements.
+
+    This assessment is important because missing observations can
+    influence statistical analysis and machine-learning detection.
+    """)
 
     quality_data = df.copy()
 
-    # -----------------------------------------
-    # 1. Overall completeness
-    # -----------------------------------------
+    st.divider()
+
+    # =========================================
+    # 1. OVERALL COMPLETENESS
+    # =========================================
+
+    st.subheader("1. Overall Dataset Completeness")
 
     total_rows = len(quality_data)
 
     incomplete_mask = quality_data[features].isna().any(axis=1)
-
     complete_mask = ~incomplete_mask
 
     incomplete_rows = int(incomplete_mask.sum())
@@ -3015,20 +3019,54 @@ elif page == "Data Quality":
 
     c1, c2, c3, c4 = st.columns(4)
 
-    c1.metric("Total Observations", f"{total_rows:,}")
-    c2.metric("Complete Observations", f"{complete_rows:,}")
-    c3.metric("Incomplete Observations", f"{incomplete_rows:,}")
-    c4.metric("Completeness", f"{completeness:.2f}%")
+    c1.metric(
+        "Total Observations",
+        f"{total_rows:,}"
+    )
+
+    c2.metric(
+        "Complete Observations",
+        f"{complete_rows:,}"
+    )
+
+    c3.metric(
+        "Incomplete Observations",
+        f"{incomplete_rows:,}"
+    )
+
+    c4.metric(
+        "Dataset Completeness",
+        f"{completeness:.2f}%"
+    )
 
     st.progress(completeness / 100)
 
+    st.caption(
+        "Completeness is calculated across the five solar-wind "
+        "plasma and magnetic-field input parameters."
+    )
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        st.metric(
+            "Missing Individual Measurements",
+            f"{missing_measurements:,}"
+        )
+
+    with col2:
+        st.metric(
+            "Total Possible Measurements",
+            f"{total_measurements:,}"
+        )
+
     st.divider()
 
-    # -----------------------------------------
-    # 2. Missing measurements by parameter
-    # -----------------------------------------
+    # =========================================
+    # 2. PARAMETER-WISE MISSINGNESS
+    # =========================================
 
-    st.subheader("1. Missing Measurements by Parameter")
+    st.subheader("2. Missing Measurements by Parameter")
 
     quality = pd.DataFrame({
         "Parameter": features,
@@ -3040,31 +3078,42 @@ elif page == "Data Quality":
 
     quality["Missing Percentage"] = (
         quality["Missing Values"] / total_rows * 100
+        if total_rows else 0
     )
 
-    fig_missing = go.Figure(
-        data=[
-            go.Bar(
-                x=quality["Parameter"],
-                y=quality["Missing Values"],
-                text=quality["Missing Values"],
-                textposition="outside"
+    fig_missing = go.Figure()
+
+    fig_missing.add_trace(
+        go.Bar(
+            x=quality["Parameter"],
+            y=quality["Missing Values"],
+            text=quality["Missing Values"],
+            textposition="outside",
+            marker_color="#43B8D1",
+            hovertemplate=(
+                "<b>%{x}</b><br>"
+                "Missing values: %{y:,}"
+                "<extra></extra>"
             )
-        ]
+        )
     )
 
     fig_missing.update_layout(
         title="Missing Measurements Across Solar-Wind Parameters",
-        xaxis_title="Parameter",
-        yaxis_title="Missing Measurements",
-        template="plotly_white",
-        height=430
+        xaxis_title="Solar-Wind Parameter",
+        yaxis_title="Number of Missing Measurements",
+        height=430,
+        showlegend=False
     )
+
     apply_solarwatch_theme(fig_missing)
+
     st.plotly_chart(
         fig_missing,
         use_container_width=True
     )
+
+    st.markdown("#### Parameter-wise Missing-Data Summary")
 
     st.dataframe(
         quality.round(3),
@@ -3072,18 +3121,19 @@ elif page == "Data Quality":
         hide_index=True
     )
 
-    st.metric(
-        "Total Missing Individual Measurements",
-        f"{missing_measurements:,}"
+    st.info(
+        "Missing measurements are counted independently for each "
+        "parameter. Therefore, the sum of missing measurements can "
+        "exceed the number of incomplete observation rows."
     )
 
     st.divider()
 
-    # -----------------------------------------
-    # 3. Completely and partially missing rows
-    # -----------------------------------------
+    # =========================================
+    # 3. ROW-WISE COMPLETENESS
+    # =========================================
 
-    st.subheader("2. Missing-Row Classification")
+    st.subheader("3. Classification of Incomplete Observations")
 
     missing_per_row = quality_data[
         features
@@ -3094,7 +3144,10 @@ elif page == "Data Quality":
     )
 
     partially_missing = int(
-        ((missing_per_row > 0) & (missing_per_row < len(features))).sum()
+        (
+            (missing_per_row > 0) &
+            (missing_per_row < len(features))
+        ).sum()
     )
 
     completely_complete = int(
@@ -3119,17 +3172,43 @@ elif page == "Data Quality":
             go.Pie(
                 labels=row_summary["Observation Category"],
                 values=row_summary["Number of Rows"],
-                hole=0.45,
-                textinfo="label+percent"
+                hole=0.55,
+                marker=dict(
+                    colors=[
+                        "#43B8D1",
+                        "#F5C451",
+                        "#E66B6B"
+                    ],
+                    line=dict(
+                        color="#071426",
+                        width=2
+                    )
+                ),
+                textinfo="label+percent",
+                textfont=dict(
+                    color="#FFFFFF",
+                    size=12
+                ),
+                hovertemplate=(
+                    "<b>%{label}</b><br>"
+                    "Rows: %{value:,}<br>"
+                    "Percentage: %{percent}"
+                    "<extra></extra>"
+                )
             )
         ]
     )
 
     fig_rows.update_layout(
         title="Distribution of Observation Completeness",
-        height=450
+        height=450,
+        paper_bgcolor="#071426",
+        plot_bgcolor="#071426",
+        font=dict(color="#E8EDF5")
     )
+
     apply_solarwatch_theme(fig_rows)
+
     st.plotly_chart(
         fig_rows,
         use_container_width=True
@@ -3141,13 +3220,19 @@ elif page == "Data Quality":
         hide_index=True
     )
 
+    st.caption(
+        "Completely missing rows contain no valid measurements "
+        "among the five selected input parameters. Partially missing "
+        "rows retain at least one valid measurement."
+    )
+
     st.divider()
 
-    # -----------------------------------------
-    # 4. Monthly missing-data distribution
-    # -----------------------------------------
+    # =========================================
+    # 4. MONTHLY MISSINGNESS
+    # =========================================
 
-    st.subheader("3. Monthly Missing-Data Distribution")
+    st.subheader("4. Monthly Missing-Data Distribution")
 
     monthly = quality_data.copy()
 
@@ -3179,7 +3264,13 @@ elif page == "Data Quality":
         go.Bar(
             x=monthly_summary["Month"],
             y=monthly_summary["Incomplete_Observations"],
-            name="Incomplete observations"
+            name="Incomplete observations",
+            marker_color="#E69A45",
+            hovertemplate=(
+                "<b>%{x}</b><br>"
+                "Incomplete observations: %{y:,}"
+                "<extra></extra>"
+            )
         )
     )
 
@@ -3187,14 +3278,18 @@ elif page == "Data Quality":
         title="Monthly Distribution of Incomplete Observations",
         xaxis_title="Month",
         yaxis_title="Incomplete Observations",
-        template="plotly_white",
-        height=450
+        height=450,
+        showlegend=False
     )
+
     apply_solarwatch_theme(fig_monthly)
+
     st.plotly_chart(
         fig_monthly,
         use_container_width=True
     )
+
+    st.markdown("#### Monthly Completeness Statistics")
 
     st.dataframe(
         monthly_summary.round(3),
@@ -3204,11 +3299,17 @@ elif page == "Data Quality":
 
     st.divider()
 
-    # -----------------------------------------
-    # 5. Missing-data pattern
-    # -----------------------------------------
+    # =========================================
+    # 5. TEMPORAL MISSING-DATA PATTERN
+    # =========================================
 
-    st.subheader("4. Missing-Data Pattern")
+    st.subheader("5. Temporal Distribution of Missing Data")
+
+    st.markdown("""
+    The heatmap identifies when individual parameters have missing
+    measurements. It can help distinguish isolated missing values
+    from extended periods of incomplete observations.
+    """)
 
     missing_pattern = quality_data[
         features
@@ -3222,20 +3323,40 @@ elif page == "Data Quality":
             x=missing_pattern.index,
             y=features,
             colorscale=[
-                [0, "white"],
-                [1, "red"]
+                [0, "#132A46"],
+                [0.5, "#B67B32"],
+                [1, "#E66B6B"]
             ],
-            showscale=False
+            zmin=0,
+            zmax=1,
+            showscale=True,
+            colorbar=dict(
+                title=dict(
+                    text="Missing",
+                    font=dict(color="#E8EDF5")
+                ),
+                tickvals=[0, 1],
+                ticktext=["Available", "Missing"],
+                tickfont=dict(color="#E8EDF5")
+            ),
+            hovertemplate=(
+                "Timestamp: %{x}<br>"
+                "Parameter: %{y}<br>"
+                "Status: %{z}"
+                "<extra></extra>"
+            )
         )
     )
 
     fig_pattern.update_layout(
         title="Temporal Distribution of Missing Measurements",
         xaxis_title="Time (UTC)",
-        yaxis_title="Parameter",
-        height=350
+        yaxis_title="Solar-Wind Parameter",
+        height=400
     )
+
     apply_solarwatch_theme(fig_pattern)
+
     st.plotly_chart(
         fig_pattern,
         use_container_width=True
@@ -3243,28 +3364,151 @@ elif page == "Data Quality":
 
     st.divider()
 
-    # -----------------------------------------
-    # 6. Downloadable quality report
-    # -----------------------------------------
+    # =========================================
+    # 6. MISSING-DATA HANDLING
+    # =========================================
 
-    st.subheader("5. Download Data Quality Report")
+    st.subheader("6. Missing-Data Treatment and Methodology")
 
-    report = quality.copy()
+    st.markdown("""
+    The treatment of missing observations is important because
+    artificial interpolation can smooth abrupt physical variations
+    or modify the statistical characteristics of an anomaly.
+    """)
 
-    report["Dataset"] = "Original solar_wind_cleaned.csv"
+    treatment_col1, treatment_col2 = st.columns(2)
 
-    csv_report = report.to_csv(index=False).encode("utf-8")
+    with treatment_col1:
 
-    st.download_button(
-        label="Download Missing-Data Summary (CSV)",
-        data=csv_report,
-        file_name="solarwatch_data_quality_report.csv",
-        mime="text/csv"
+        st.markdown("#### Original Complete-Case Dataset")
+
+        st.metric(
+            "Complete Observations",
+            f"{complete_rows:,}"
+        )
+
+        st.markdown("""
+        - Used for the primary anomaly-detection analysis.
+        - Retains original measured values.
+        - Avoids introducing artificial observations into
+          the primary detection dataset.
+        """)
+
+    with treatment_col2:
+
+        st.markdown("#### Experimental Imputation Branch")
+
+        st.markdown("""
+        - Short gaps of up to three hours were interpolated
+          in the separate experimental branch.
+        - Longer gaps were retained as missing.
+        - Interpolated values were not treated as recovered
+          ground-truth measurements.
+        """)
+
+    st.warning(
+        "The primary anomaly-detection results are based on original "
+        "complete observations. The experimental imputation branch "
+        "is separate and should not be confused with the baseline "
+        "analysis."
     )
 
-    st.info(
-        "The primary anomaly-detection analysis uses original "
-        "complete observations. Interpolated values belong to "
-        "a separate experimental branch and must not be treated "
-        "as recovered ground-truth measurements."
+    st.divider()
+
+    # =========================================
+    # 7. DOWNLOADABLE REPORTS
+    # =========================================
+
+    st.subheader("7. Download Data Quality Reports")
+
+    st.markdown("""
+    Export the data-quality statistics for independent examination
+    and inclusion in the research documentation.
+    """)
+
+    # Parameter-wise report
+
+    parameter_report = quality.copy()
+
+    parameter_report["Dataset"] = (
+        "Original solar_wind_cleaned.csv"
     )
+
+    parameter_csv = parameter_report.to_csv(
+        index=False
+    ).encode("utf-8")
+
+    # Row-wise completeness report
+
+    row_csv = row_summary.to_csv(
+        index=False
+    ).encode("utf-8")
+
+    # Monthly completeness report
+
+    monthly_csv = monthly_summary.to_csv(
+        index=False
+    ).encode("utf-8")
+
+    # Overall report
+
+    overall_report = pd.DataFrame({
+        "Metric": [
+            "Total Observations",
+            "Complete Observations",
+            "Incomplete Observations",
+            "Completeness Percentage",
+            "Missing Individual Measurements",
+            "Total Possible Measurements"
+        ],
+        "Value": [
+            total_rows,
+            complete_rows,
+            incomplete_rows,
+            round(completeness, 3),
+            missing_measurements,
+            total_measurements
+        ]
+    })
+
+    overall_csv = overall_report.to_csv(
+        index=False
+    ).encode("utf-8")
+
+    download_col1, download_col2 = st.columns(2)
+
+    with download_col1:
+
+        st.download_button(
+            label="Download Parameter-wise Report",
+            data=parameter_csv,
+            file_name="SolarWatch_Parameter_Missingness.csv",
+            mime="text/csv",
+            use_container_width=True
+        )
+
+        st.download_button(
+            label="Download Row-wise Completeness",
+            data=row_csv,
+            file_name="SolarWatch_Row_Completeness.csv",
+            mime="text/csv",
+            use_container_width=True
+        )
+
+    with download_col2:
+
+        st.download_button(
+            label="Download Monthly Missingness",
+            data=monthly_csv,
+            file_name="SolarWatch_Monthly_Missingness.csv",
+            mime="text/csv",
+            use_container_width=True
+        )
+
+        st.download_button(
+            label="Download Overall Quality Report",
+            data=overall_csv,
+            file_name="SolarWatch_Overall_Data_Quality.csv",
+            mime="text/csv",
+            use_container_width=True
+        )
